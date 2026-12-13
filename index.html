@@ -156,7 +156,7 @@ window.onerror=function(msg,src,line){
 </div>
 
 <script>
-{
+(function(){
 const LV=[5,7,9,12,15,18,21,24,27,30];
 const D=[1,2,4,8],DX={1:0,2:1,4:0,8:-1},DY={1:-1,2:0,4:1,8:0},OPP={1:4,2:8,4:1,8:2};
 const $=id=>document.getElementById(id);
@@ -452,7 +452,7 @@ $('c-again').onclick=()=>{$('clear').hidden=true;newMaze()};
 $('c-home').onclick=()=>{$('clear').hidden=true;show('home')};
 
 renderLevels();ui();
-}
+})();
 </script>
 </body>
 </html>
