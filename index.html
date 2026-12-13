@@ -332,9 +332,23 @@ requestAnimationFrame(loop);
 /* ---------- input ---------- */
 let drawing=false,lastCell=-1,lp=null,changed=false,snap=null;
 function cellAt(x,y){const{s,ox,oy}=g.geo,n=g.n,cx=Math.floor((x-ox)/s),cy=Math.floor((y-oy)/s);return(cx<0||cy<0||cx>=n||cy>=n)?-1:cy*n+cx}
-function stepPen(c){
+// ゆびが マスの さかいめ ちかくに ある ときは うごかさない（となりの みちに ふれても ブレないように）
+function cellAtInner(x,y){
+ const{s,ox,oy}=g.geo,n=g.n,fx=(x-ox)/s,fy=(y-oy)/s,cx=Math.floor(fx),cy=Math.floor(fy),m=.18;
+ if(cx<0||cy<0||cx>=n||cy>=n)return -1;
+ const rx=fx-cx,ry=fy-cy;
+ if(rx<m||rx>1-m||ry<m||ry>1-m)return -1;
+ return cy*n+cx;
+}
+function stepPen(c,first){
  const p=g.path,end=p[p.length-1];if(c===end)return true;
- const k=p.indexOf(c);if(k>=0){p.length=k+1;changed=true;return true}
+ const k=p.indexOf(c);
+ if(k>=0){
+  // なぞっている とちゅうは、きた みちを 1〜2マス もどる ときだけ けす。
+  // かべの むこうの、まえに とおった みちに ゆびが ふれても まきもどさない。
+  if(first||k>=p.length-3){p.length=k+1;changed=true;return true}
+  return false;
+ }
  if(g.filled[c])return false;
  if(open(end).includes(c)){p.push(c);changed=true;return true}
  for(const m of open(end))if(!p.includes(m)&&open(m).includes(c)){p.push(m,c);changed=true;return true}
@@ -342,11 +356,11 @@ function stepPen(c){
 }
 function handle(c,first){
  if(g.tool==='pen'){
-  if(first&&!stepPen(c)){
+  if(first&&!stepPen(c,true)){
    drawing=false;
    tip(g.filled[c]?'ぬった ところは とおれないよ':'ひよこの いる ところから なぞってね');return;
   }
-  if(!first)stepPen(c);
+  if(!first)stepPen(c,false);
   if(g.path[g.path.length-1]===goal())win('pen');
  }else{
   if(canFill(c)){
@@ -362,8 +376,14 @@ function handle(c,first){
 }
 function down(cx,cy){
  if(g.won)return false;
- const r=cv.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,c=cellAt(x,y);
+ const r=cv.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;
+ let c=cellAt(x,y);
  if(c<0)return false;
+ // ペンで ひよこの ちかくを さわったら、ひよこから つづける（となりの みちを さわって まきもどらないように）
+ if(g.tool==='pen'){
+  const end=g.path[g.path.length-1],e=cxy(end);
+  if(Math.abs(x-e[0])<g.geo.s*.9&&Math.abs(y-e[1])<g.geo.s*.9)c=end;
+ }
  if(ac&&ac.state==='suspended')ac.resume();
  if(!g.t0)g.t0=performance.now();
  snap={path:g.path.slice(),filled:g.filled.slice()};changed=false;
@@ -375,7 +395,7 @@ function move(cx,cy){
  const r=cv.getBoundingClientRect(),x=cx-r.left,y=cy-r.top;
  const dx=x-lp[0],dy=y-lp[1],steps=Math.max(1,Math.ceil(Math.sqrt(dx*dx+dy*dy)/(g.geo.s*.25)));
  for(let k=1;k<=steps;k++){
-  const c=cellAt(lp[0]+dx*k/steps,lp[1]+dy*k/steps);
+  const c=cellAtInner(lp[0]+dx*k/steps,lp[1]+dy*k/steps);
   if(c>=0&&c!==lastCell){lastCell=c;handle(c,false);if(g.won)break}
  }
  lp=[x,y];
