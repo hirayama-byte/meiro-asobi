@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>めいろ あそび</title>
+<meta name="claude:search" content="子ども向けのタッチ操作の迷路ゲーム。1つの迷路の上で、指でなぞるペンと、行き止まりを塗りつぶすぬりつぶしを切り替えながら、スタートからゴールまでの一本道を見つけます。5×5のレベル1から30×30のレベル10まで、毎回新しい迷路が自動で作られます。iPadの横向きに合わせた大きなボタンとひよこのキャラクター。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ff7a45,#2b1710);--bg2:light-dark(#ff9461,#3d2116);
+--ink:#2a2140;--paper:#fffdf7;--sun:#ffd23f;--blue:#2f7cf6;--pink:#ff5d8f;
+--on:light-dark(#fff,#ffe9dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--on);font:500 17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow:hidden;
+-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+background-image:radial-gradient(circle at 20% 10%,var(--bg2) 0 18%,transparent 18.2%),radial-gradient(circle at 90% 85%,var(--bg2) 0 22%,transparent 22.2%)}
+button{font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:18px;min-height:56px;padding:6px 18px;font-weight:800;font-size:19px;
+box-shadow:0 5px 0 rgba(42,33,64,.35);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(42,33,64,.35)}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+
+/* home */
+#home{height:100dvh;overflow-y:auto;padding:max(20px,env(safe-area-inset-top)) 20px 32px;display:flex;flex-direction:column;align-items:center;gap:20px}
+#home h1{margin:8px 0 0;font-weight:800;font-size:clamp(40px,7vw,64px);line-height:1.05;color:#fff;text-shadow:0 5px 0 rgba(42,33,64,.35);letter-spacing:.04em;display:flex;align-items:center;gap:14px}
+#home h1 svg{width:1.1em;height:1.1em}
+.box{width:min(920px,100%);background:rgba(42,33,64,.18);border-radius:28px;padding:18px}
+.box h2{margin:0 0 12px;font-size:20px;font-weight:800}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.how div{display:flex;align-items:center;gap:14px;background:var(--paper);color:var(--ink);border-radius:18px;padding:12px 14px;font-weight:800;font-size:18px;line-height:1.35}
+.how svg{width:72px;height:72px;flex:none}
+.how small{display:block;font-weight:500;font-size:15px;color:#5d5470}
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+#home{justify-content:safe center}
+.lv{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:clamp(104px,20vh,150px);padding:10px;gap:2px}
+.lv b{font-size:24px}
+.lv span{font-size:16px;color:#5d5470;font-weight:500}
+.lv i{font-style:normal;font-size:24px;line-height:1.1;letter-spacing:2px;color:#d6d0e0}
+.lv i .on{color:#ffb800}
+.lv em{font-style:normal;font-size:15px;font-weight:800;color:#5d5470;line-height:1.1}
+.lv em b{font-size:30px;color:#e5262d;margin:0 2px;vertical-align:-2px}
+.card .star{font-size:34px;letter-spacing:4px;color:#d6d0e0;margin-top:6px}
+.card .star .on{color:#ffb800}
+.card .up{color:var(--pink);font-weight:800}
+
+/* game */
+#game{height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;
+padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top .ttl{flex:1;font-weight:800;font-size:22px;color:#fff;text-shadow:0 3px 0 rgba(42,33,64,.3);white-space:nowrap}
+.tool{display:grid;grid-template-columns:1fr 1fr;background:rgba(42,33,64,.25);border-radius:22px;padding:5px;gap:5px}
+.tool button{box-shadow:none;background:transparent;color:#fff;min-height:84px;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.tool svg{width:38px;height:38px}
+.tool button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(42,33,64,.35)}
+#msg{margin:0;background:var(--paper);color:var(--ink);border-radius:16px;padding:8px 16px;font-size:17px;font-weight:800;min-height:46px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#msg .cnt{margin-left:auto;background:var(--sun);border-radius:12px;padding:0 12px;white-space:nowrap}
+#wrap{position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tools button{font-size:17px;padding:6px 8px}
+#rot{display:none}
+/* よこむき（iPad の きほん） */
+@media (orientation:landscape){
+ #game{grid-template-columns:minmax(0,1fr) clamp(240px,25vw,300px);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:14px}
+ #wrap{grid-column:1;grid-row:1/5}
+ .top{grid-column:2;grid-row:1}
+ .top .ttl{flex-basis:100%;order:-1;font-size:24px}
+ .top #back{flex:1}
+ .tool{grid-column:2;grid-row:2}
+ #msg{grid-column:2;grid-row:3;flex-direction:column;align-items:flex-start}
+ #msg .cnt{margin-left:0}
+ .tools{grid-column:2;grid-row:4;grid-template-columns:1fr 1fr;align-content:end}
+ .tools button{min-height:70px;font-size:18px}
+ #home .levels{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (orientation:portrait){
+ .tool{grid-row:2}
+ #rot{display:block;position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--sun);color:var(--ink);font-weight:800;padding:6px 16px;border-radius:14px;font-size:15px;pointer-events:none;z-index:5;white-space:nowrap}
+ #game:not([hidden])~#rot{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
+}
+#tip{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:18px;font-weight:800;font-size:19px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:90vw;text-align:center;z-index:6}
+#tip.on{opacity:1}
+
+/* clear */
+#clear{position:fixed;inset:0;display:grid;place-items:center;background:rgba(42,33,64,.45);padding:20px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.card{position:relative;background:var(--paper);color:var(--ink);border-radius:32px;padding:28px 28px 24px;width:min(460px,100%);text-align:center;box-shadow:0 10px 0 rgba(42,33,64,.35);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.card h2{margin:0;font-size:52px;line-height:1.05;color:var(--pink)}
+.card p{margin:8px 0 18px;font-size:20px}
+.card .row{display:grid;gap:12px}
+.card .go{background:var(--sun)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.card{animation:none}#tip{transition:none}}
+</style>
+</head>
+<body>
+
+<section id="home">
+  <h1><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="23" rx="14" ry="13" fill="#ffd23f" stroke="#2a2140" stroke-width="2.5"/><circle cx="25" cy="19" r="2.4" fill="#2a2140"/><path d="M32 22l6 2-6 3z" fill="#ff8a00" stroke="#2a2140" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 25q4 5 9 1" fill="none" stroke="#2a2140" stroke-width="2.2" stroke-linecap="round"/><path d="M17 10q2-5 5-1" fill="none" stroke="#2a2140" stroke-width="2.2" stroke-linecap="round"/></svg>めいろ あそび</h1>
+
+  <div class="box">
+    <h2>レベルを えらんでね</h2>
+    <div class="levels" id="levels"></div>
+  </div>
+</section>
+
+<main id="game" hidden>
+  <div class="top">
+    <button id="back" aria-label="レベルを えらぶ">◀ もどる</button>
+    <div class="ttl" id="ttl">レベル 1</div>
+    <button id="snd" aria-label="おと">おと ON</button>
+  </div>
+  <div class="tool" role="group" aria-label="どうぐ">
+    <button id="t-pen" aria-pressed="true"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32l3-9 17-17 6 6-17 17z" fill="#2f7cf6" stroke="#2a2140" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 32l3-9 6 6z" fill="#ffd23f" stroke="#2a2140" stroke-width="2.5" stroke-linejoin="round"/></svg>ペン</button>
+    <button id="t-fill" aria-pressed="false"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="13" y="4" width="14" height="14" rx="3" fill="#c9c2d8" stroke="#2a2140" stroke-width="2.5"/><rect x="17" y="18" width="6" height="8" fill="#ff8a3d" stroke="#2a2140" stroke-width="2.5"/><path d="M9 26h22v10H9z" fill="#c9c2d8" stroke="#2a2140" stroke-width="2.5" stroke-linejoin="round"/></svg>ぬりつぶし</button>
+  </div>
+  <p id="msg"><span id="msgt"></span><span class="cnt" id="cnt"></span></p>
+  <div id="wrap"><canvas id="cv"></canvas></div>
+  <nav class="tools">
+    <button id="undo">↶ もどす</button>
+    <button id="hint">ヒント</button>
+    <button id="reset">やりなおし</button>
+    <button id="newm">あたらしい めいろ</button>
+  </nav>
+</main>
+
+<div id="rot">iPad を よこむきに すると あそびやすいよ</div>
+<div id="tip"></div>
+<canvas id="fx"></canvas>
+
+<div id="clear" hidden>
+  <div class="card">
+    <h2>ゴール！</h2>
+    <div class="star" id="cstar"></div>
+    <p id="ctext">すごいね！</p>
+    <div class="row">
+      <button class="go" id="c-next">つぎの レベルへ ▶</button>
+      <button id="c-again">べつの めいろで もういちど</button>
+      <button id="c-home">レベルを えらぶ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const LV=[5,7,9,12,15,18,21,24,27,30];
+const D=[1,2,4,8],DX={1:0,2:1,4:0,8:-1},DY={1:-1,2:0,4:1,8:0},OPP={1:4,2:8,4:1,8:2};
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),fx=$('fx'),fctx=fx.getContext('2d');
+
+let save={};
+try{save=JSON.parse(localStorage.getItem('meiro-v1'))||{}}catch(e){}
+save.clear=save.clear||{};
+for(const k of ['trace','fill'])if(save[k])for(const n in save[k])save.clear[n]=true;
+save.count=save.count||{};
+for(const n in save.clear)if(!save.count[n])save.count[n]=1;
+const stars=n=>Math.min(3,Math.floor((save.count[n]||0)/10));
+const starHtml=k=>[0,1,2].map(j=>`<span class="${j<k?'on':''}">★</span>`).join('');
+if(save.sound===undefined)save.sound=true;
+const store=()=>{try{localStorage.setItem('meiro-v1',JSON.stringify(save))}catch(e){}};
+
+const g={tool:save.tool==='fill'?'fill':'pen',lv:0,n:5,cells:null,sol:[],
+ path:[0],filled:null,hist:[],won:'',t0:0,
+ flash:[],flashT:0,bad:-1,badT:0,winA:0,geo:{s:10,ox:0,oy:0,B:0},dirty:true};
+
+/* ---------- maze ---------- */
+function gen(n){
+ const c=new Uint8Array(n*n),seen=new Uint8Array(n*n),stack=[0];seen[0]=1;
+ while(stack.length){
+  const i=stack[stack.length-1],x=i%n,y=i/n|0,opts=[];
+  for(const d of D){const nx=x+DX[d],ny=y+DY[d];if(nx>=0&&ny>=0&&nx<n&&ny<n&&!seen[ny*n+nx])opts.push(d)}
+  if(!opts.length){stack.pop();continue}
+  const d=opts[Math.random()*opts.length|0],j=(y+DY[d])*n+x+DX[d];
+  c[i]|=d;c[j]|=OPP[d];seen[j]=1;stack.push(j);
+ }
+ return c;
+}
+function nb(i){const n=g.n,x=i%n,y=i/n|0,r=[];for(const d of D)if(g.cells[i]&d)r.push((y+DY[d])*n+x+DX[d]);return r}
+const open=i=>nb(i).filter(j=>!g.filled[j]);
+function solve(){
+ const n=g.n,goal=n*n-1,prev=new Int32Array(n*n).fill(-1),q=[0];prev[0]=0;
+ while(q.length){const i=q.shift();if(i===goal)break;for(const j of nb(i))if(prev[j]<0){prev[j]=i;q.push(j)}}
+ const p=[goal];while(p[0]!==0)p.unshift(prev[p[0]]);return p;
+}
+const goal=()=>g.n*g.n-1;
+function clearBoard(){g.path=[0];g.filled=new Uint8Array(g.n*g.n);g.won='';g.t0=0;g.winA=0;g.flash=[]}
+function newMaze(){
+ g.n=LV[g.lv];g.cells=gen(g.n);g.sol=solve();
+ clearBoard();g.hist=[];
+ $('ttl').textContent=`レベル ${g.lv+1}（${g.n}×${g.n}）`;
+ layout();ui();
+}
+const openLeft=()=>{let k=0;for(let i=0;i<g.filled.length;i++)if(!g.filled[i])k++;return k};
+function canFill(i){
+ if(i===0||i===goal()||g.filled[i])return false;
+ return open(i).length<=1;
+}
+
+/* ---------- sound ---------- */
+let ac=null;
+function tone(f,d,type,v,at){
+ if(!save.sound)return;
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  const t=ac.currentTime+(at||0),o=ac.createOscillator(),gn=ac.createGain();
+  o.type=type||'triangle';o.frequency.value=f;gn.gain.setValueAtTime(v||.1,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d+.02);
+ }catch(e){}
+}
+const fanfare=()=>[523,659,784,1047,784,1047].forEach((f,k)=>tone(f,.22,'square',.06,k*.12));
+
+/* ---------- ui ---------- */
+let tipT=0;
+function tip(s){const t=$('tip');t.textContent=s;t.classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>t.classList.remove('on'),1800)}
+function ui(){
+ const pen=g.tool==='pen';
+ $('t-pen').setAttribute('aria-pressed',pen);$('t-fill').setAttribute('aria-pressed',!pen);
+ $('snd').textContent=save.sound?'おと ON':'おと OFF';
+ $('msgt').textContent=g.won?'ゴール できたね！':pen?'ペン：みちを なぞって すすもう。いきどまりは ぬりつぶしに きりかえて ぬれるよ':'ぬりつぶし：いきどまりを ぬろう。ペンに きりかえれば つづきを なぞれるよ';
+ const left=g.filled?openLeft()-g.sol.length:0;
+ $('cnt').textContent=left>0?`いきどまり あと ${left} マス`:'いきどまり ぜんぶ ぬれた！';
+ $('undo').disabled=!g.hist.length;
+ g.dirty=true;
+}
+function renderLevels(){
+ $('levels').innerHTML=LV.map((n,i)=>`<button class="lv" data-i="${i}"><b>レベル ${i+1}</b><span>${n} × ${n}</span><i>${starHtml(stars(n))}</i><em>クリア<b>${save.count[n]||0}</b>かい</em></button>`).join('');
+}
+function setTool(t){g.tool=t;save.tool=t;store();ui()}
+function show(id){$('home').hidden=id!=='home';$('game').hidden=id!=='game';if(id==='home')renderLevels();else layout()}
+
+/* ---------- layout & draw ---------- */
+function layout(){
+ const r=$('wrap').getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ if(!r.width||!g.cells)return;
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ const lab=Math.max(22,Math.min(34,r.height*.05));
+ const B=Math.max(60,Math.min(r.width-8,r.height-lab*2-4));
+ g.geo={B,s:B/g.n,ox:(r.width-B)/2,oy:(r.height-B)/2,lab,W:r.width,H:r.height};
+ g.dirty=true;
+}
+const ro=new ResizeObserver(layout);ro.observe($('wrap'));
+
+function cxy(i){const{s,ox,oy}=g.geo,n=g.n;return[ox+(i%n+.5)*s,oy+((i/n|0)+.5)*s]}
+function chick(x,y,r){
+ ctx.save();ctx.translate(x,y);ctx.lineWidth=Math.max(1.5,r*.12);ctx.strokeStyle='#2a2140';
+ ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.ellipse(0,r*.08,r,r*.92,0,0,7);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#ff8a00';ctx.beginPath();ctx.moveTo(r*.72,-r*.05);ctx.lineTo(r*1.25,r*.12);ctx.lineTo(r*.72,r*.32);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#2a2140';ctx.beginPath();ctx.arc(r*.32,-r*.22,r*.15,0,7);ctx.fill();
+ ctx.fillStyle='#ff9bb5';ctx.beginPath();ctx.arc(r*.18,r*.22,r*.14,0,7);ctx.fill();
+ ctx.beginPath();ctx.moveTo(-r*.55,r*.15);ctx.quadraticCurveTo(-r*.2,r*.65,r*.05,r*.3);ctx.stroke();
+ ctx.restore();
+}
+function flag(x,y,s){
+ ctx.save();ctx.translate(x,y);ctx.lineWidth=Math.max(1.5,s*.07);ctx.strokeStyle='#2a2140';ctx.lineJoin='round';
+ ctx.beginPath();ctx.moveTo(-s*.22,s*.36);ctx.lineTo(-s*.22,-s*.36);ctx.stroke();
+ ctx.fillStyle='#ff5d8f';ctx.beginPath();ctx.moveTo(-s*.22,-s*.36);ctx.lineTo(s*.3,-s*.2);ctx.lineTo(-s*.22,-s*.04);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.restore();
+}
+function line(cells,color,w){
+ if(cells.length<2)return;
+ ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.beginPath();cells.forEach((i,k)=>{const[x,y]=cxy(i);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+}
+function draw(now){
+ const{s,ox,oy,B,lab,W,H}=g.geo,n=g.n,N=n*n;if(!g.cells||!W)return;
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#fffdf7';ctx.beginPath();ctx.roundRect(ox-6,oy-6,B+12,B+12,12);ctx.fill();
+ ctx.fillStyle='#fff3c4';ctx.fillRect(ox,oy,s,s);
+ ctx.fillStyle='#ffe0e8';ctx.fillRect(ox+(n-1)*s,oy+(n-1)*s,s,s);
+ ctx.fillStyle='#c9c2d8';
+ for(let i=0;i<N;i++)if(g.filled[i])ctx.fillRect(ox+(i%n)*s-.5,oy+(i/n|0)*s-.5,s+1,s+1);
+ if(g.flash.length&&now<g.flashT){
+  ctx.fillStyle=`rgba(255,210,63,${.35+.35*Math.sin(now/120)})`;
+  for(const i of g.flash)ctx.fillRect(ox+(i%n)*s,oy+(i/n|0)*s,s,s);
+  g.dirty=true;
+ }else g.flash=[];
+ if(g.bad>=0&&now<g.badT){
+  ctx.fillStyle=`rgba(255,60,60,${(g.badT-now)/700*.6})`;ctx.fillRect(ox+(g.bad%n)*s,oy+(g.bad/n|0)*s,s,s);g.dirty=true;
+ }
+ ctx.strokeStyle='#2a2140';ctx.lineWidth=Math.max(2,Math.min(6,s*.13));ctx.lineCap='round';
+ ctx.beginPath();
+ for(let i=0;i<N;i++){
+  const c=g.cells[i],x=ox+(i%n)*s,y=oy+(i/n|0)*s;
+  if(!(c&1)&&i!==0){ctx.moveTo(x,y);ctx.lineTo(x+s,y)}
+  if(!(c&8)){ctx.moveTo(x,y);ctx.lineTo(x,y+s)}
+  if(i%n===n-1){ctx.moveTo(x+s,y);ctx.lineTo(x+s,y+s)}
+  if((i/n|0)===n-1&&i!==N-1){ctx.moveTo(x,y+s);ctx.lineTo(x+s,y+s)}
+ }
+ ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font=`800 ${Math.round(lab*.62)}px "M PLUS Rounded 1c",sans-serif`;
+ ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('スタート ▼',ox,oy-8);
+ ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText('▼ ゴール',ox+B,oy+B+8);
+ line(g.path,'#2f7cf6',s*.42);
+ let at=g.path[g.path.length-1];
+ if(g.won==='fill'){
+  const k=Math.max(1,Math.min(g.sol.length,Math.ceil(g.winA*g.sol.length)));
+  line(g.sol.slice(0,k),'#ffb800',s*.42);at=g.sol[k-1];
+ }
+ const[gx,gy]=cxy(N-1);flag(gx,gy,s);
+ const[px,py]=cxy(at);chick(px,py,s*.36);
+}
+function loop(now){
+ if(g.won==='fill'&&g.winA<1){g.winA=Math.min(1,g.winA+1/Math.max(40,g.sol.length*1.2));g.dirty=true}
+ if(g.dirty&&!$('game').hidden){g.dirty=false;draw(now)}
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- input ---------- */
+let drawing=false,lastCell=-1,lp=null,changed=false,snap=null;
+function cellAt(x,y){const{s,ox,oy}=g.geo,n=g.n,cx=Math.floor((x-ox)/s),cy=Math.floor((y-oy)/s);return(cx<0||cy<0||cx>=n||cy>=n)?-1:cy*n+cx}
+function stepPen(c){
+ const p=g.path,end=p[p.length-1];if(c===end)return true;
+ const k=p.indexOf(c);if(k>=0){p.length=k+1;changed=true;return true}
+ if(g.filled[c])return false;
+ if(open(end).includes(c)){p.push(c);changed=true;return true}
+ for(const m of open(end))if(!p.includes(m)&&open(m).includes(c)){p.push(m,c);changed=true;return true}
+ return false;
+}
+function handle(c,first){
+ if(g.tool==='pen'){
+  if(first&&!stepPen(c)){
+   drawing=false;
+   tip(g.filled[c]?'ぬった ところは とおれないよ':'ひよこの いる ところから なぞってね');return;
+  }
+  if(!first)stepPen(c);
+  if(g.path[g.path.length-1]===goal())win('pen');
+ }else{
+  if(canFill(c)){
+   g.filled[c]=1;changed=true;tone(520+Math.random()*260,.07,'triangle',.07);
+   const k=g.path.indexOf(c);if(k>0)g.path.length=k;
+   if(openLeft()===g.sol.length)win('fill');
+  }else if(first&&!g.filled[c]){
+   g.bad=c;g.badT=performance.now()+700;g.dirty=true;
+   tip(c===0||c===goal()?'スタートと ゴールは ぬれないよ':'ここは まだ いきどまりじゃ ないよ');
+  }
+ }
+ ui();
+}
+cv.addEventListener('pointerdown',e=>{
+ if(g.won)return;
+ const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,c=cellAt(x,y);
+ if(c<0)return;
+ cv.setPointerCapture(e.pointerId);
+ if(ac&&ac.state==='suspended')ac.resume();
+ if(!g.t0)g.t0=performance.now();
+ snap={path:g.path.slice(),filled:g.filled.slice()};changed=false;
+ drawing=true;lastCell=c;lp=[x,y];handle(c,true);
+});
+cv.addEventListener('pointermove',e=>{
+ if(!drawing||g.won)return;
+ const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ const dx=x-lp[0],dy=y-lp[1],steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(g.geo.s*.25)));
+ for(let k=1;k<=steps;k++){
+  const c=cellAt(lp[0]+dx*k/steps,lp[1]+dy*k/steps);
+  if(c>=0&&c!==lastCell){lastCell=c;handle(c,false);if(g.won)break}
+ }
+ lp=[x,y];
+});
+const up=()=>{
+ if(changed&&snap){g.hist.push(snap);if(g.hist.length>300)g.hist.shift()}
+ drawing=false;snap=null;changed=false;ui();
+};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(e.target===cv)e.preventDefault()},{passive:false});
+
+/* ---------- win ---------- */
+function win(how){
+ if(g.won)return;
+ g.won=how;drawing=false;
+ const n=g.n,s0=stars(n);
+ save.clear[n]=true;save.count[n]=(save.count[n]||0)+1;store();
+ const c=save.count[n],s1=stars(n);
+ const sec=Math.round((performance.now()-g.t0)/1000),mm=Math.floor(sec/60),ss=sec%60;
+ $('cstar').innerHTML=starHtml(s1);
+ const next=s1<3?`<br>つぎの ★まで あと ${(s1+1)*10-c}かい`:'';
+ $('ctext').innerHTML=`${how==='pen'?'なぞって ゴール できたね！':'いきどまりを ぜんぶ ぬって こたえが みつかったね！'}<br>じかん ${mm?mm+'ふん ':''}${ss}びょう ／ このレベル ${c}かいめの クリア`+(s1>s0?`<br><span class="up">★が ${s1}こに なったよ！</span>`:next);
+ $('c-next').hidden=g.lv>=LV.length-1;
+ setTimeout(()=>{fanfare();$('clear').hidden=false;confetti()},how==='fill'?Math.min(2200,700+g.sol.length*20):350);
+ ui();
+}
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const dpr=window.devicePixelRatio||1,W=innerWidth,H=innerHeight;fx.width=W*dpr;fx.height=H*dpr;fctx.setTransform(dpr,0,0,dpr,0,0);
+ const cols=['#ffd23f','#ff5d8f','#2f7cf6','#4cd964','#ff7a45','#fff'];
+ const ps=Array.from({length:160},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+ const t0=performance.now();
+ (function f(t){fctx.clearRect(0,0,W,H);
+  for(const p of ps){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.a);fctx.fillStyle=p.c;fctx.fillRect(-p.r,-p.r/2,p.r*2,p.r);fctx.restore()}
+  if(t-t0<3200)requestAnimationFrame(f);else fctx.clearRect(0,0,W,H);
+ })(t0);
+}
+
+/* ---------- buttons ---------- */
+$('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;g.lv=+b.dataset.i;show('game');newMaze();tip('ペンと ぬりつぶしを きりかえながら ゴールを めざそう')});
+$('t-pen').onclick=()=>setTool('pen');$('t-fill').onclick=()=>setTool('fill');
+$('back').onclick=()=>show('home');
+$('snd').onclick=()=>{save.sound=!save.sound;store();ui();tone(660,.1)};
+$('undo').onclick=()=>{const h=g.hist.pop();if(!h)return;g.path=h.path;g.filled=h.filled;g.won='';g.winA=0;ui()};
+$('reset').onclick=()=>{g.hist.push({path:g.path.slice(),filled:g.filled.slice()});const h=g.hist;clearBoard();g.hist=h;ui()};
+$('newm').onclick=()=>newMaze();
+$('hint').onclick=()=>{
+ if(g.won)return;
+ if(g.tool==='pen'){
+  let k=0;while(k<g.path.length&&g.path[k]===g.sol[k])k++;
+  if(k<g.path.length){g.flash=g.path.slice(k);tip('ひかって いる ところは ちがう みちかも');}
+  else{g.flash=g.sol.slice(k,k+3);tip('ひかって いる ほうへ すすんでみよう');}
+ }else{
+  const f=[];for(let i=0;i<g.n*g.n;i++)if(canFill(i))f.push(i);
+  g.flash=f;tip('ひかって いる ところが いきどまりだよ');
+ }
+ g.flashT=performance.now()+2200;g.dirty=true;
+};
+$('c-next').onclick=()=>{$('clear').hidden=true;g.lv=Math.min(LV.length-1,g.lv+1);newMaze()};
+$('c-again').onclick=()=>{$('clear').hidden=true;newMaze()};
+$('c-home').onclick=()=>{$('clear').hidden=true;show('home')};
+
+renderLevels();ui();
+}
+</script>
+</body>
+</html>
